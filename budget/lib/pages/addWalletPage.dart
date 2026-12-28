@@ -1,3 +1,4 @@
+import 'package:budget/struct/upcomingTransactionsFunctions.dart';
 import 'package:budget/database/tables.dart';
 import 'package:budget/functions.dart';
 import 'package:budget/pages/addTransactionPage.dart';
@@ -990,6 +991,7 @@ Future<String?> createCorrectionTransaction(
   String? title,
   String? pairedTransactionFk,
   String? objectiveLoanPk,
+  BudgetReoccurence? repeat,
 }) async {
   await initializeBalanceCorrectionCategory();
 
@@ -1006,7 +1008,11 @@ Future<String?> createCorrectionTransaction(
       walletFk: wallet.walletPk,
       dateCreated: dateTime ?? DateTime.now(),
       income: amount > 0,
-      paid: true,
+      paid: repeat == null,
+      type: repeat == null ? null : TransactionSpecialType.repetitive,
+      reoccurrence: repeat,
+      periodLength: repeat == null ? null : 1,
+      createdAnotherFutureTransaction: repeat == null ? null : false,
       skipPaid: false,
       objectiveLoanFk: objectiveLoanPk,
     ),
@@ -1050,6 +1056,7 @@ class _TransferBalancePopupState extends State<TransferBalancePopup> {
   late bool isNegative = widget.initialIsNegative ?? false;
   late TransactionWallet? walletFrom = widget.wallet;
   TransactionWallet? walletTo;
+  BudgetReoccurence? repeat;
   late TimeOfDay? selectedTime = widget.initialDate != null
       ? TimeOfDay(
           hour: widget.initialDate!.hour, minute: widget.initialDate!.minute)
@@ -1182,6 +1189,7 @@ class _TransferBalancePopupState extends State<TransferBalancePopup> {
       enteredAmount *
           getAmountRatioWalletTransferTo(allWallets, walletTo!.walletPk),
       walletTo!,
+      repeat: repeat,
       note: note,
       dateTime: selectedDateTimeSetToNow.add(Duration(seconds: 1)),
       title: selectedTitle == ""
@@ -1191,9 +1199,10 @@ class _TransferBalancePopupState extends State<TransferBalancePopup> {
           : selectedTitle,
     );
 
-    await createCorrectionTransaction(
+    String? fromPk = await createCorrectionTransaction(
       objectiveLoanPk: widget.initialObjectiveLoanPk,
       pairedTransactionFk: transactionPk,
+      repeat: repeat,
       enteredAmount *
           getAmountRatioWalletTransferFrom(allWallets, walletFrom.walletPk),
       walletFrom,
@@ -1205,6 +1214,12 @@ class _TransferBalancePopupState extends State<TransferBalancePopup> {
               (isNegative == false ? "transfer-out".tr() : "transfer-in".tr()))
           : selectedTitle,
     );
+    if (repeat != null &&
+        fromPk != null &&
+        !selectedDateTimeSetToNow.isAfter(DateTime.now())) {
+      await markAsPaid(
+          transaction: await database.getTransactionFromPk(fromPk));
+    }
     // Deal with transfer fee
     // if (transferFee != 0) {
     //   String transferFeeNote = "transfer-fee".tr() +
@@ -1273,6 +1288,23 @@ class _TransferBalancePopupState extends State<TransferBalancePopup> {
             selectedDateTime = (selectedDateTime ?? DateTime.now())
                 .copyWith(hour: time.hour, minute: time.minute);
           },
+        ),
+        SizedBox(height: 10),
+        Wrap(
+          spacing: 8,
+          alignment: WrapAlignment.center,
+          children: [
+            for (final option in <BudgetReoccurence?, String>{
+              null: "one-time",
+              BudgetReoccurence.weekly: "weekly",
+              BudgetReoccurence.monthly: "monthly",
+            }.entries)
+              ChoiceChip(
+                label: Text(option.value.tr()),
+                selected: repeat == option.key,
+                onSelected: (_) => setState(() => repeat = option.key),
+              ),
+          ],
         ),
       ],
     );

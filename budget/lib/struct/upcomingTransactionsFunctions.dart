@@ -36,10 +36,15 @@ Future createNewSubscriptionTransaction(
       } else if (transaction.reoccurrence == BudgetReoccurence.daily) {
         dayOffset = transaction.periodLength ?? 0;
       }
+      int y = transaction.dateCreated.year + yearOffset;
+      int mo = transaction.dateCreated.month + monthOffset;
+      int last = DateTime(y, mo + 1, 0).day;
+      int d = transaction.dateCreated.day;
+      if ((yearOffset != 0 || monthOffset != 0) && d > last) d = last;
       DateTime newDate = DateTime(
-        transaction.dateCreated.year + yearOffset,
-        transaction.dateCreated.month + monthOffset,
-        transaction.dateCreated.day + dayOffset,
+        y,
+        mo,
+        d + dayOffset,
         transaction.dateCreated.hour,
         transaction.dateCreated.minute,
         transaction.dateCreated.second,
