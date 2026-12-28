@@ -39,27 +39,16 @@ class _InstallmentPopupState extends State<InstallmentPopup> {
     final category = picked.main;
     if (category == null || !mounted) return;
     setState(() => saving = true);
-    final amounts = splitInstallments(total, n);
-    for (int i = 0; i < n; i++) {
-      final date = installmentDate(first, i);
-      final paid = !date.isAfter(DateTime.now());
-      await database.createOrUpdateTransaction(
-        insert: true,
-        Transaction(
-          transactionPk: "-1",
-          name: "${name.text.trim()} (${i + 1}/$n)",
-          amount: -amounts[i],
-          note: "",
-          categoryFk: category.categoryPk,
-          subCategoryFk: picked.sub?.categoryPk,
-          walletFk: widget.wallet.walletPk,
-          dateCreated: date,
-          income: false,
-          paid: paid,
-          skipPaid: false,
-          type: paid ? null : TransactionSpecialType.upcoming,
-        ),
-      );
+    for (final row in installmentRows(
+        name: name.text.trim(),
+        total: total,
+        count: n,
+        first: first,
+        now: DateTime.now(),
+        walletFk: widget.wallet.walletPk,
+        categoryFk: category.categoryPk,
+        subCategoryFk: picked.sub?.categoryPk)) {
+      await database.createOrUpdateTransaction(row, insert: true);
     }
     if (mounted) popRoute(context);
   }
