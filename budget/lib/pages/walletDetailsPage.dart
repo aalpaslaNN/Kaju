@@ -1,3 +1,4 @@
+import 'package:budget/widgets/installmentPopup.dart';
 import 'package:budget/database/tables.dart';
 import 'package:budget/functions.dart';
 import 'package:budget/pages/addBudgetPage.dart';
@@ -1290,6 +1291,15 @@ class WalletDetailsPageState extends State<WalletDetailsPage>
                             fullSnap: true,
                             CorrectBalancePopup(wallet: widget.wallet!),
                           );
+                        },
+                      ),
+                      DropdownItemMenu(
+                        id: "installment",
+                        label: "Taksitli harcama",
+                        icon: Icons.credit_card,
+                        action: () {
+                          openBottomSheet(context, fullSnap: true,
+                              InstallmentPopup(wallet: widget.wallet!));
                         },
                       ),
                       DropdownItemMenu(
